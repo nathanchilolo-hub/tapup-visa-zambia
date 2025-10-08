@@ -7,10 +7,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { CreditCard, Loader2 } from 'lucide-react';
+import { CreditCard, Loader2, Smartphone, CheckCircle2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import Header from '@/components/Header';
 import { z } from 'zod';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 
 const cardSchema = z.object({
   phoneNumber: z.string().min(10, { message: "Phone number must be at least 10 digits" }),
@@ -18,11 +19,15 @@ const cardSchema = z.object({
   initialBalance: z.number().min(0, { message: "Balance must be positive" }),
 });
 
+const SERVICE_CHARGE = 10.00;
+
 const CreateVirtualCard = () => {
   const [phoneNumber, setPhoneNumber] = useState('');
   const [provider, setProvider] = useState<string>('');
   const [initialBalance, setInitialBalance] = useState('');
   const [loading, setLoading] = useState(false);
+  const [paymentStep, setPaymentStep] = useState<'form' | 'payment' | 'creating'>('form');
+  const [transactionId, setTransactionId] = useState<string>('');
   const { user } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -66,9 +71,7 @@ const CreateVirtualCard = () => {
     };
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-
+  const initiatePayment = async () => {
     try {
       cardSchema.parse({
         phoneNumber,
@@ -86,6 +89,87 @@ const CreateVirtualCard = () => {
       }
     }
 
+    setLoading(true);
+    setPaymentStep('payment');
+
+    try {
+      const { data, error } = await supabase.functions.invoke('initiate-payment', {
+        body: {
+          phoneNumber,
+          provider,
+          amount: SERVICE_CHARGE
+        }
+      });
+
+      if (error) throw error;
+
+      if (data.success) {
+        setTransactionId(data.transactionId);
+        toast({
+          title: "Payment Request Sent",
+          description: data.message,
+        });
+
+        // Start checking payment status
+        checkPaymentStatus(data.transactionId);
+      } else {
+        throw new Error(data.error || 'Payment initiation failed');
+      }
+    } catch (error: any) {
+      toast({
+        title: "Payment Error",
+        description: error.message || "Failed to initiate payment",
+        variant: "destructive",
+      });
+      setPaymentStep('form');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const checkPaymentStatus = async (txnId: string) => {
+    let attempts = 0;
+    const maxAttempts = 12; // 1 minute total (5 seconds * 12)
+
+    const checkStatus = async () => {
+      attempts++;
+
+      try {
+        const { data, error } = await supabase.functions.invoke('verify-payment', {
+          body: { transactionId: txnId }
+        });
+
+        if (error) throw error;
+
+        if (data.success && data.payment.status === 'completed') {
+          toast({
+            title: "Payment Successful!",
+            description: `K${data.payment.amount} service charge paid.`,
+          });
+          
+          // Proceed to create card
+          await createVirtualCard();
+        } else if (attempts < maxAttempts) {
+          // Check again in 5 seconds
+          setTimeout(checkStatus, 5000);
+        } else {
+          throw new Error('Payment verification timeout');
+        }
+      } catch (error: any) {
+        toast({
+          title: "Payment Verification Failed",
+          description: error.message || "Could not verify payment. Please try again.",
+          variant: "destructive",
+        });
+        setPaymentStep('form');
+      }
+    };
+
+    checkStatus();
+  };
+
+  const createVirtualCard = async () => {
+    setPaymentStep('creating');
     setLoading(true);
 
     try {
@@ -129,9 +213,15 @@ const CreateVirtualCard = () => {
         description: error.message || "Failed to create virtual card",
         variant: "destructive",
       });
+      setPaymentStep('form');
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await initiatePayment();
   };
 
   if (!user) return null;
@@ -156,6 +246,28 @@ const CreateVirtualCard = () => {
               </div>
             </CardHeader>
             <CardContent>
+              {paymentStep === 'payment' && (
+                <Alert className="mb-6 border-primary bg-primary/5">
+                  <Smartphone className="h-4 w-4" />
+                  <AlertDescription>
+                    <div className="space-y-2">
+                      <p className="font-semibold">Waiting for payment confirmation...</p>
+                      <p className="text-sm">Please check your {provider} mobile money phone for the payment prompt.</p>
+                      <p className="text-sm text-muted-foreground">Transaction ID: {transactionId}</p>
+                    </div>
+                  </AlertDescription>
+                </Alert>
+              )}
+
+              {paymentStep === 'creating' && (
+                <Alert className="mb-6 border-accent bg-accent/5">
+                  <CheckCircle2 className="h-4 w-4" />
+                  <AlertDescription>
+                    <p className="font-semibold">Payment confirmed! Creating your virtual card...</p>
+                  </AlertDescription>
+                </Alert>
+              )}
+
               <form onSubmit={handleSubmit} className="space-y-6">
                 <div className="space-y-2">
                   <Label htmlFor="phoneNumber">Mobile Money Number</Label>
@@ -194,10 +306,20 @@ const CreateVirtualCard = () => {
                     placeholder="0.00"
                     value={initialBalance}
                     onChange={(e) => setInitialBalance(e.target.value)}
-                    disabled={loading}
+                    disabled={loading || paymentStep !== 'form'}
                   />
                   <p className="text-sm text-muted-foreground">
                     You can top up your card later from your mobile money account
+                  </p>
+                </div>
+
+                <div className="border-t pt-4">
+                  <div className="flex justify-between items-center mb-4">
+                    <span className="font-semibold">Service Charge:</span>
+                    <span className="text-lg font-bold text-primary">K{SERVICE_CHARGE.toFixed(2)}</span>
+                  </div>
+                  <p className="text-sm text-muted-foreground mb-4">
+                    A one-time service charge will be deducted from your mobile money account to create your virtual card.
                   </p>
                 </div>
 
@@ -205,15 +327,23 @@ const CreateVirtualCard = () => {
                   type="submit" 
                   className="w-full" 
                   variant="hero"
-                  disabled={loading}
+                  disabled={loading || paymentStep !== 'form'}
                 >
-                  {loading ? (
+                  {loading && paymentStep === 'payment' ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Processing Payment...
+                    </>
+                  ) : loading && paymentStep === 'creating' ? (
                     <>
                       <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                       Creating Card...
                     </>
                   ) : (
-                    'Create Virtual Card'
+                    <>
+                      <Smartphone className="w-4 h-4 mr-2" />
+                      Pay K{SERVICE_CHARGE.toFixed(2)} & Create Card
+                    </>
                   )}
                 </Button>
               </form>
