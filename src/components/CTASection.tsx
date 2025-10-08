@@ -1,7 +1,20 @@
 import { Button } from "@/components/ui/button";
 import { ArrowRight } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "@/hooks/useAuth";
 
 const CTASection = () => {
+  const navigate = useNavigate();
+  const { user } = useAuth();
+
+  const handleGetStarted = () => {
+    if (user) {
+      navigate('/create-card');
+    } else {
+      navigate('/auth');
+    }
+  };
+
   return (
     <section className="py-24">
       <div className="container mx-auto px-4">
@@ -23,6 +36,7 @@ const CTASection = () => {
                 <Button 
                   size="lg" 
                   className="bg-background text-foreground hover:bg-background/90 text-lg"
+                  onClick={handleGetStarted}
                 >
                   Get Your Virtual Card Now
                   <ArrowRight className="w-5 h-5" />
