@@ -35,8 +35,28 @@ const CreateVirtualCard = () => {
   useEffect(() => {
     if (!user) {
       navigate('/auth');
+      return;
     }
-  }, [user, navigate]);
+
+    // Check if user already has a card
+    const checkExistingCard = async () => {
+      const { data, error } = await supabase
+        .from('virtual_cards')
+        .select('id')
+        .eq('user_id', user.id)
+        .maybeSingle();
+
+      if (data) {
+        toast({
+          title: "Card Already Exists",
+          description: "You already have a virtual card. Redirecting to dashboard...",
+        });
+        setTimeout(() => navigate('/dashboard'), 2000);
+      }
+    };
+
+    checkExistingCard();
+  }, [user, navigate, toast]);
 
   useEffect(() => {
     // Load user profile data
@@ -47,7 +67,7 @@ const CreateVirtualCard = () => {
         .from('profiles')
         .select('phone_number, preferred_provider')
         .eq('id', user.id)
-        .single();
+        .maybeSingle();
 
       if (data) {
         if (data.phone_number) setPhoneNumber(data.phone_number);
