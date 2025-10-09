@@ -82,7 +82,7 @@ const CreateVirtualCard = () => {
     const cardNumber = Array.from({ length: 16 }, () => Math.floor(Math.random() * 10)).join('');
     const cvv = Array.from({ length: 3 }, () => Math.floor(Math.random() * 10)).join('');
     const expiryDate = new Date();
-    expiryDate.setFullYear(expiryDate.getFullYear() + 3);
+    expiryDate.setMonth(expiryDate.getMonth() + 3);
     
     return {
       cardNumber: cardNumber.match(/.{1,4}/g)?.join(' ') || cardNumber,
