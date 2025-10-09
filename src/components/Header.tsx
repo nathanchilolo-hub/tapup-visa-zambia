@@ -1,7 +1,8 @@
 import { Button } from "@/components/ui/button";
-import { CreditCard, LogOut } from "lucide-react";
+import { LogOut } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useNavigate } from "react-router-dom";
+import tapupLogo from "@/assets/tapup-logo.jpg";
 
 const Header = () => {
   const { user, signOut } = useAuth();
@@ -12,13 +13,8 @@ const Header = () => {
       <div className="container mx-auto px-4">
         <div className="flex h-16 items-center justify-between">
           {/* Logo */}
-          <div className="flex items-center gap-2 cursor-pointer" onClick={() => navigate('/')}>
-            <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-primary to-secondary flex items-center justify-center">
-              <CreditCard className="w-6 h-6 text-primary-foreground" />
-            </div>
-            <span className="text-2xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
-              TapUp
-            </span>
+          <div className="flex items-center cursor-pointer" onClick={() => navigate('/')}>
+            <img src={tapupLogo} alt="TapUp Logo" className="h-10 w-auto" />
           </div>
 
           {/* CTA Button */}
