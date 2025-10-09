@@ -44,6 +44,48 @@ export type Database = {
         }
         Relationships: []
       }
+      transactions: {
+        Row: {
+          amount: number
+          created_at: string
+          from_card_id: string | null
+          id: string
+          status: string
+          to_card_id: string | null
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          from_card_id?: string | null
+          id?: string
+          status?: string
+          to_card_id?: string | null
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          from_card_id?: string | null
+          id?: string
+          status?: string
+          to_card_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "transactions_from_card_id_fkey"
+            columns: ["from_card_id"]
+            isOneToOne: false
+            referencedRelation: "virtual_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transactions_to_card_id_fkey"
+            columns: ["to_card_id"]
+            isOneToOne: false
+            referencedRelation: "virtual_cards"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       virtual_cards: {
         Row: {
           balance: number
@@ -52,6 +94,7 @@ export type Database = {
           cvv: string
           expiry_date: string
           id: string
+          id_number: string
           status: string
           updated_at: string
           user_id: string
@@ -63,6 +106,7 @@ export type Database = {
           cvv: string
           expiry_date: string
           id?: string
+          id_number: string
           status?: string
           updated_at?: string
           user_id: string
@@ -74,6 +118,7 @@ export type Database = {
           cvv?: string
           expiry_date?: string
           id?: string
+          id_number?: string
           status?: string
           updated_at?: string
           user_id?: string

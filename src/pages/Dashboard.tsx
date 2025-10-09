@@ -4,14 +4,16 @@ import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { CreditCard, Plus, Wallet, Calendar, Lock } from 'lucide-react';
+import { CreditCard, Plus, Wallet, Calendar, Lock, Send, Hash } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import Header from '@/components/Header';
+import SendMoneyDialog from '@/components/SendMoneyDialog';
 
 interface VirtualCard {
   id: string;
   card_number: string;
   cvv: string;
+  id_number: string;
   expiry_date: string;
   balance: number;
   status: string;
@@ -21,6 +23,8 @@ interface VirtualCard {
 const Dashboard = () => {
   const [cards, setCards] = useState<VirtualCard[]>([]);
   const [loading, setLoading] = useState(true);
+  const [sendDialogOpen, setSendDialogOpen] = useState(false);
+  const [selectedCard, setSelectedCard] = useState<VirtualCard | null>(null);
   const { user } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -180,7 +184,17 @@ const Dashboard = () => {
 
                   {/* Card Info */}
                   <Card>
-                    <CardContent className="p-6">
+                    <CardContent className="p-6 space-y-4">
+                      {/* Card ID */}
+                      <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg">
+                        <Hash className="w-5 h-5 text-primary" />
+                        <div className="flex-1">
+                          <p className="text-xs text-muted-foreground">Your Card ID</p>
+                          <p className="text-lg font-mono font-bold">{card.id_number}</p>
+                        </div>
+                      </div>
+                      
+                      {/* Balance and Actions */}
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
                           <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center">
@@ -191,9 +205,21 @@ const Dashboard = () => {
                             <p className="text-2xl font-bold">K{card.balance.toFixed(2)}</p>
                           </div>
                         </div>
-                        <Button variant="outline">
-                          Top Up
-                        </Button>
+                        <div className="flex gap-2">
+                          <Button 
+                            variant="outline"
+                            onClick={() => {
+                              setSelectedCard(card);
+                              setSendDialogOpen(true);
+                            }}
+                          >
+                            <Send className="w-4 h-4 mr-2" />
+                            Send
+                          </Button>
+                          <Button variant="outline">
+                            Top Up
+                          </Button>
+                        </div>
                       </div>
                     </CardContent>
                   </Card>
@@ -203,6 +229,17 @@ const Dashboard = () => {
           )}
         </div>
       </main>
+      
+      {/* Send Money Dialog */}
+      {selectedCard && (
+        <SendMoneyDialog
+          open={sendDialogOpen}
+          onOpenChange={setSendDialogOpen}
+          fromCardId={selectedCard.id}
+          currentBalance={selectedCard.balance}
+          onSuccess={fetchCards}
+        />
+      )}
     </div>
   );
 };

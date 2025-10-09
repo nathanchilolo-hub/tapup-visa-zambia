@@ -81,12 +81,14 @@ const CreateVirtualCard = () => {
   const generateCardDetails = () => {
     const cardNumber = Array.from({ length: 16 }, () => Math.floor(Math.random() * 10)).join('');
     const cvv = Array.from({ length: 3 }, () => Math.floor(Math.random() * 10)).join('');
+    const idNumber = Array.from({ length: 10 }, () => Math.floor(Math.random() * 10)).join('');
     const expiryDate = new Date();
     expiryDate.setMonth(expiryDate.getMonth() + 3);
     
     return {
       cardNumber: cardNumber.match(/.{1,4}/g)?.join(' ') || cardNumber,
       cvv,
+      idNumber,
       expiryDate: expiryDate.toISOString().split('T')[0],
     };
   };
@@ -214,6 +216,7 @@ const CreateVirtualCard = () => {
           user_id: user?.id,
           card_number: cardDetails.cardNumber.replace(/\s/g, ''),
           cvv: cardDetails.cvv,
+          id_number: cardDetails.idNumber,
           expiry_date: cardDetails.expiryDate,
           balance: parseFloat(initialBalance) || 0,
           status: 'active',
