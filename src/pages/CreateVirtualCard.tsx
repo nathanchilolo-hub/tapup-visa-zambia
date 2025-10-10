@@ -7,11 +7,12 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { CreditCard, Loader2, Smartphone, CheckCircle2, Upload, FileCheck } from 'lucide-react';
+import { CreditCard, Loader2, Smartphone, CheckCircle2, Upload, FileCheck, Camera } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import Header from '@/components/Header';
 import { z } from 'zod';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Camera as CapCamera, CameraResultType, CameraSource } from '@capacitor/camera';
 
 const cardSchema = z.object({
   phoneNumber: z.string().min(10, { message: "Phone number must be at least 10 digits" }),
@@ -100,6 +101,38 @@ const CreateVirtualCard = () => {
       idNumber,
       expiryDate: expiryDate.toISOString().split('T')[0],
     };
+  };
+
+  const handleCameraCapture = async () => {
+    try {
+      const image = await CapCamera.getPhoto({
+        quality: 90,
+        allowEditing: false,
+        resultType: CameraResultType.Uri,
+        source: CameraSource.Camera
+      });
+
+      // Convert image URI to blob
+      const response = await fetch(image.webPath!);
+      const blob = await response.blob();
+      
+      // Create File object from blob
+      const file = new File([blob], `id-document-${Date.now()}.jpg`, { type: 'image/jpeg' });
+      setIdDocument(file);
+
+      toast({
+        title: "Photo Captured",
+        description: "Document photo captured successfully",
+      });
+    } catch (error: any) {
+      if (error.message !== 'User cancelled photos app') {
+        toast({
+          title: "Camera Error",
+          description: error.message || "Failed to capture photo",
+          variant: "destructive",
+        });
+      }
+    }
   };
 
   const handleIdVerification = async (e: React.FormEvent) => {
@@ -407,8 +440,18 @@ const CreateVirtualCard = () => {
                         accept="image/*,.pdf"
                         onChange={(e) => setIdDocument(e.target.files?.[0] || null)}
                         disabled={loading}
-                        className="cursor-pointer"
+                        className="cursor-pointer flex-1"
                       />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        onClick={handleCameraCapture}
+                        disabled={loading}
+                        title="Take photo"
+                      >
+                        <Camera className="w-4 h-4" />
+                      </Button>
                     </div>
                     {idDocument && (
                       <p className="text-sm text-muted-foreground flex items-center gap-2">
