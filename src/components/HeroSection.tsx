@@ -10,7 +10,7 @@ const HeroSection = () => {
 
   const handleGetStarted = () => {
     if (user) {
-      navigate('/create-card');
+      navigate('/');
     } else {
       navigate('/auth');
     }
