@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { CreditCard, Loader2, Smartphone, CheckCircle2 } from 'lucide-react';
+import { CreditCard, Loader2, Smartphone, CheckCircle2, Upload, FileCheck } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import Header from '@/components/Header';
 import { z } from 'zod';
@@ -22,11 +22,14 @@ const cardSchema = z.object({
 const SERVICE_CHARGE = 10.00;
 
 const CreateVirtualCard = () => {
+  const [step, setStep] = useState<'verification' | 'form' | 'payment' | 'creating'>('verification');
+  const [idDocumentType, setIdDocumentType] = useState<string>('');
+  const [idDocument, setIdDocument] = useState<File | null>(null);
+  const [isVerified, setIsVerified] = useState(false);
   const [phoneNumber, setPhoneNumber] = useState('');
   const [provider, setProvider] = useState<string>('');
   const [initialBalance, setInitialBalance] = useState('');
   const [loading, setLoading] = useState(false);
-  const [paymentStep, setPaymentStep] = useState<'form' | 'payment' | 'creating'>('form');
   const [transactionId, setTransactionId] = useState<string>('');
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -65,13 +68,19 @@ const CreateVirtualCard = () => {
       
       const { data, error } = await supabase
         .from('profiles')
-        .select('phone_number, preferred_provider')
+        .select('phone_number, preferred_provider, id_document_type, id_document_url')
         .eq('id', user.id)
         .maybeSingle();
 
       if (data) {
         if (data.phone_number) setPhoneNumber(data.phone_number);
         if (data.preferred_provider) setProvider(data.preferred_provider);
+        
+        // Check if user already has ID verification
+        if (data.id_document_type && data.id_document_url) {
+          setIsVerified(true);
+          setStep('form');
+        }
       }
     };
 
@@ -93,6 +102,66 @@ const CreateVirtualCard = () => {
     };
   };
 
+  const handleIdVerification = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!idDocumentType || !idDocument) {
+      toast({
+        title: "Incomplete Information",
+        description: "Please select a document type and upload your ID document",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      // Upload document to storage
+      const fileExt = idDocument.name.split('.').pop();
+      const fileName = `${user?.id}/${Date.now()}.${fileExt}`;
+      
+      const { error: uploadError } = await supabase.storage
+        .from('id-documents')
+        .upload(fileName, idDocument);
+
+      if (uploadError) throw uploadError;
+
+      // Get public URL
+      const { data: urlData } = supabase.storage
+        .from('id-documents')
+        .getPublicUrl(fileName);
+
+      // Update profile with verification info
+      const { error: updateError } = await supabase
+        .from('profiles')
+        .update({
+          id_document_type: idDocumentType,
+          id_document_url: urlData.publicUrl,
+          verification_status: 'pending'
+        })
+        .eq('id', user?.id);
+
+      if (updateError) throw updateError;
+
+      toast({
+        title: "Document Uploaded Successfully",
+        description: "Your identity document has been submitted for verification. You can now proceed to create your card.",
+      });
+
+      setIsVerified(true);
+      setStep('form');
+    } catch (error: any) {
+      toast({
+        title: "Upload Failed",
+        description: error.message || "Failed to upload document",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const initiatePayment = async () => {
     try {
       cardSchema.parse({
@@ -112,7 +181,7 @@ const CreateVirtualCard = () => {
     }
 
     setLoading(true);
-    setPaymentStep('payment');
+    setStep('payment');
 
     try {
       const { data, error } = await supabase.functions.invoke('initiate-payment', {
@@ -143,7 +212,7 @@ const CreateVirtualCard = () => {
         description: error.message || "Failed to initiate payment",
         variant: "destructive",
       });
-      setPaymentStep('form');
+      setStep('form');
     } finally {
       setLoading(false);
     }
@@ -183,7 +252,7 @@ const CreateVirtualCard = () => {
           description: error.message || "Could not verify payment. Please try again.",
           variant: "destructive",
         });
-        setPaymentStep('form');
+        setStep('form');
       }
     };
 
@@ -191,7 +260,7 @@ const CreateVirtualCard = () => {
   };
 
   const createVirtualCard = async () => {
-    setPaymentStep('creating');
+    setStep('creating');
     setLoading(true);
 
     try {
@@ -236,7 +305,7 @@ const CreateVirtualCard = () => {
         description: error.message || "Failed to create virtual card",
         variant: "destructive",
       });
-      setPaymentStep('form');
+      setStep('form');
     } finally {
       setLoading(false);
     }
@@ -258,18 +327,27 @@ const CreateVirtualCard = () => {
             <CardHeader className="space-y-4">
               <div className="flex justify-center">
                 <div className="w-16 h-16 rounded-lg bg-gradient-to-br from-primary to-secondary flex items-center justify-center">
-                  <CreditCard className="w-8 h-8 text-primary-foreground" />
+                  {step === 'verification' ? (
+                    <FileCheck className="w-8 h-8 text-primary-foreground" />
+                  ) : (
+                    <CreditCard className="w-8 h-8 text-primary-foreground" />
+                  )}
                 </div>
               </div>
               <div className="text-center">
-                <CardTitle className="text-3xl">Create Virtual Card</CardTitle>
+                <CardTitle className="text-3xl">
+                  {step === 'verification' ? 'Identity Verification' : 'Create Virtual Card'}
+                </CardTitle>
                 <CardDescription className="text-lg mt-2">
-                  Link your mobile money account to create your virtual card
+                  {step === 'verification' 
+                    ? 'Upload a valid government-issued ID document to continue'
+                    : 'Link your mobile money account to create your virtual card'
+                  }
                 </CardDescription>
               </div>
             </CardHeader>
             <CardContent>
-              {paymentStep === 'payment' && (
+              {step === 'payment' && (
                 <Alert className="mb-6 border-primary bg-primary/5">
                   <Smartphone className="h-4 w-4" />
                   <AlertDescription>
@@ -282,7 +360,7 @@ const CreateVirtualCard = () => {
                 </Alert>
               )}
 
-              {paymentStep === 'creating' && (
+              {step === 'creating' && (
                 <Alert className="mb-6 border-accent bg-accent/5">
                   <CheckCircle2 className="h-4 w-4" />
                   <AlertDescription>
@@ -291,85 +369,165 @@ const CreateVirtualCard = () => {
                 </Alert>
               )}
 
-              <form onSubmit={handleSubmit} className="space-y-6">
-                <div className="space-y-2">
-                  <Label htmlFor="phoneNumber">Mobile Money Number</Label>
-                  <Input
-                    id="phoneNumber"
-                    type="tel"
-                    placeholder="Enter your mobile money number"
-                    value={phoneNumber}
-                    onChange={(e) => setPhoneNumber(e.target.value)}
-                    required
-                    disabled={loading}
-                  />
-                </div>
+              {step === 'verification' && (
+                <form onSubmit={handleIdVerification} className="space-y-6">
+                  <Alert className="border-primary bg-primary/5">
+                    <FileCheck className="h-4 w-4" />
+                    <AlertDescription>
+                      <p className="font-semibold mb-2">Required: Government-Issued ID</p>
+                      <p className="text-sm">Please upload one of the following:</p>
+                      <ul className="text-sm list-disc list-inside mt-2 space-y-1">
+                        <li>National Registration Card</li>
+                        <li>Passport</li>
+                        <li>Driver's License</li>
+                      </ul>
+                    </AlertDescription>
+                  </Alert>
 
-                <div className="space-y-2">
-                  <Label htmlFor="provider">Mobile Money Provider</Label>
-                  <Select value={provider} onValueChange={setProvider} disabled={loading}>
-                    <SelectTrigger id="provider">
-                      <SelectValue placeholder="Select your provider" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="MTN">MTN</SelectItem>
-                      <SelectItem value="Airtel">Airtel</SelectItem>
-                      <SelectItem value="Zamtel">Zamtel</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="initialBalance">Initial Balance (Optional)</Label>
-                  <Input
-                    id="initialBalance"
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    placeholder="0.00"
-                    value={initialBalance}
-                    onChange={(e) => setInitialBalance(e.target.value)}
-                    disabled={loading || paymentStep !== 'form'}
-                  />
-                  <p className="text-sm text-muted-foreground">
-                    You can top up your card later from your mobile money account
-                  </p>
-                </div>
-
-                <div className="border-t pt-4">
-                  <div className="flex justify-between items-center mb-4">
-                    <span className="font-semibold">Service Charge:</span>
-                    <span className="text-lg font-bold text-primary">K{SERVICE_CHARGE.toFixed(2)}</span>
+                  <div className="space-y-2">
+                    <Label htmlFor="documentType">Document Type</Label>
+                    <Select value={idDocumentType} onValueChange={setIdDocumentType} disabled={loading}>
+                      <SelectTrigger id="documentType">
+                        <SelectValue placeholder="Select document type" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="passport">Passport</SelectItem>
+                        <SelectItem value="drivers_license">Driver's License</SelectItem>
+                        <SelectItem value="national_id">National Registration Card</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
-                  <p className="text-sm text-muted-foreground mb-4">
-                    A one-time service charge will be deducted from your mobile money account to create your virtual card.
-                  </p>
-                </div>
 
-                <Button 
-                  type="submit" 
-                  className="w-full" 
-                  variant="hero"
-                  disabled={loading || paymentStep !== 'form'}
-                >
-                  {loading && paymentStep === 'payment' ? (
-                    <>
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                      Processing Payment...
-                    </>
-                  ) : loading && paymentStep === 'creating' ? (
-                    <>
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                      Creating Card...
-                    </>
-                  ) : (
-                    <>
-                      <Smartphone className="w-4 h-4 mr-2" />
-                      Pay K{SERVICE_CHARGE.toFixed(2)} & Create Card
-                    </>
+                  <div className="space-y-2">
+                    <Label htmlFor="idDocument">Upload Document</Label>
+                    <div className="flex items-center gap-2">
+                      <Input
+                        id="idDocument"
+                        type="file"
+                        accept="image/*,.pdf"
+                        onChange={(e) => setIdDocument(e.target.files?.[0] || null)}
+                        disabled={loading}
+                        className="cursor-pointer"
+                      />
+                    </div>
+                    {idDocument && (
+                      <p className="text-sm text-muted-foreground flex items-center gap-2">
+                        <FileCheck className="w-4 h-4 text-accent" />
+                        {idDocument.name}
+                      </p>
+                    )}
+                    <p className="text-sm text-muted-foreground">
+                      Accepted formats: JPG, PNG, PDF (Max 5MB)
+                    </p>
+                  </div>
+
+                  <Button 
+                    type="submit" 
+                    className="w-full" 
+                    variant="hero"
+                    disabled={loading || !idDocumentType || !idDocument}
+                  >
+                    {loading ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        Uploading Document...
+                      </>
+                    ) : (
+                      <>
+                        <Upload className="w-4 h-4 mr-2" />
+                        Upload & Continue
+                      </>
+                    )}
+                  </Button>
+                </form>
+              )}
+
+              {step === 'form' && (
+                <form onSubmit={handleSubmit} className="space-y-6">
+                  {isVerified && (
+                    <Alert className="border-accent bg-accent/5">
+                      <CheckCircle2 className="h-4 w-4" />
+                      <AlertDescription>
+                        <p className="font-semibold">Identity Verified</p>
+                        <p className="text-sm">Your ID document has been submitted successfully.</p>
+                      </AlertDescription>
+                    </Alert>
                   )}
-                </Button>
-              </form>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="phoneNumber">Mobile Money Number</Label>
+                    <Input
+                      id="phoneNumber"
+                      type="tel"
+                      placeholder="Enter your mobile money number"
+                      value={phoneNumber}
+                      onChange={(e) => setPhoneNumber(e.target.value)}
+                      required
+                      disabled={loading}
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="provider">Mobile Money Provider</Label>
+                    <Select value={provider} onValueChange={setProvider} disabled={loading}>
+                      <SelectTrigger id="provider">
+                        <SelectValue placeholder="Select your provider" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="MTN">MTN</SelectItem>
+                        <SelectItem value="Airtel">Airtel</SelectItem>
+                        <SelectItem value="Zamtel">Zamtel</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="initialBalance">Initial Balance (Optional)</Label>
+                    <Input
+                      id="initialBalance"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      placeholder="0.00"
+                      value={initialBalance}
+                      onChange={(e) => setInitialBalance(e.target.value)}
+                      disabled={loading}
+                    />
+                    <p className="text-sm text-muted-foreground">
+                      You can top up your card later from your mobile money account
+                    </p>
+                  </div>
+
+                  <div className="border-t pt-4">
+                    <div className="flex justify-between items-center mb-4">
+                      <span className="font-semibold">Service Charge:</span>
+                      <span className="text-lg font-bold text-primary">K{SERVICE_CHARGE.toFixed(2)}</span>
+                    </div>
+                    <p className="text-sm text-muted-foreground mb-4">
+                      A one-time service charge will be deducted from your mobile money account to create your virtual card.
+                    </p>
+                  </div>
+
+                  <Button 
+                    type="submit" 
+                    className="w-full" 
+                    variant="hero"
+                    disabled={loading}
+                  >
+                    {loading ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        Processing...
+                      </>
+                    ) : (
+                      <>
+                        <Smartphone className="w-4 h-4 mr-2" />
+                        Pay K{SERVICE_CHARGE.toFixed(2)} & Create Card
+                      </>
+                    )}
+                  </Button>
+                </form>
+              )}
             </CardContent>
           </Card>
         </div>

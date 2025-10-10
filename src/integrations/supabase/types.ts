@@ -18,29 +18,38 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          id_document_type: string | null
+          id_document_url: string | null
           phone_number: string | null
           preferred_provider:
             | Database["public"]["Enums"]["mobile_money_provider"]
             | null
           updated_at: string
+          verification_status: string | null
         }
         Insert: {
           created_at?: string
           id: string
+          id_document_type?: string | null
+          id_document_url?: string | null
           phone_number?: string | null
           preferred_provider?:
             | Database["public"]["Enums"]["mobile_money_provider"]
             | null
           updated_at?: string
+          verification_status?: string | null
         }
         Update: {
           created_at?: string
           id?: string
+          id_document_type?: string | null
+          id_document_url?: string | null
           phone_number?: string | null
           preferred_provider?:
             | Database["public"]["Enums"]["mobile_money_provider"]
             | null
           updated_at?: string
+          verification_status?: string | null
         }
         Relationships: []
       }
