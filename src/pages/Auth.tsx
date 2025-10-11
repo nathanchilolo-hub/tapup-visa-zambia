@@ -65,7 +65,7 @@ const Auth = () => {
             ? "You've successfully signed in."
             : "Your account has been created successfully.",
         });
-        navigate('/');
+        // Navigation will be handled by useEffect when user state updates
       }
     } catch (error) {
       toast({
