@@ -331,7 +331,7 @@ const CreateVirtualCard = () => {
         description: "Your virtual card has been created successfully.",
       });
 
-      navigate('/dashboard');
+      navigate('/');
     } catch (error: any) {
       toast({
         title: "Error",
