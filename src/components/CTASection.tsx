@@ -9,7 +9,7 @@ const CTASection = () => {
 
   const handleGetStarted = () => {
     if (user) {
-      navigate('/');
+      navigate('/dashboard');
     } else {
       navigate('/auth');
     }
