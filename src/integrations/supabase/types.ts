@@ -99,36 +99,45 @@ export type Database = {
         Row: {
           balance: number
           card_number: string
+          card_type: string | null
           created_at: string
           cvv: string
           expiry_date: string
           id: string
           id_number: string
           status: string
+          stripe_cardholder_id: string | null
+          stripe_issuing_card_id: string | null
           updated_at: string
           user_id: string
         }
         Insert: {
           balance?: number
           card_number: string
+          card_type?: string | null
           created_at?: string
           cvv: string
           expiry_date: string
           id?: string
           id_number: string
           status?: string
+          stripe_cardholder_id?: string | null
+          stripe_issuing_card_id?: string | null
           updated_at?: string
           user_id: string
         }
         Update: {
           balance?: number
           card_number?: string
+          card_type?: string | null
           created_at?: string
           cvv?: string
           expiry_date?: string
           id?: string
           id_number?: string
           status?: string
+          stripe_cardholder_id?: string | null
+          stripe_issuing_card_id?: string | null
           updated_at?: string
           user_id?: string
         }

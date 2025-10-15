@@ -5,3 +5,15 @@ verify_jwt = true
 
 [functions.verify-payment]
 verify_jwt = true
+
+[functions.create-issuing-card]
+verify_jwt = true
+
+[functions.load-card-funds]
+verify_jwt = true
+
+[functions.get-card-transactions]
+verify_jwt = true
+
+[functions.update-card-status]
+verify_jwt = true
