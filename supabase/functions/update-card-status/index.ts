@@ -49,7 +49,7 @@ serve(async (req) => {
     // Update Stripe card if it exists
     if (card.stripe_issuing_card_id) {
       const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", {
-        apiVersion: "2025-08-27.basil",
+        apiVersion: "2024-06-20",
       });
 
       await stripe.issuing.cards.update(card.stripe_issuing_card_id, {

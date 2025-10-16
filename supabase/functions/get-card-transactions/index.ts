@@ -53,7 +53,7 @@ serve(async (req) => {
     let stripeTransactions = [];
     if (card.stripe_issuing_card_id) {
       const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", {
-        apiVersion: "2025-08-27.basil",
+        apiVersion: "2024-06-20",
       });
 
       const transactions = await stripe.issuing.transactions.list({
@@ -61,7 +61,7 @@ serve(async (req) => {
         limit: 100,
       });
 
-      stripeTransactions = transactions.data.map(txn => ({
+      stripeTransactions = transactions.data.map((txn: any) => ({
         id: txn.id,
         amount: txn.amount / 100, // Convert from cents
         currency: txn.currency,
