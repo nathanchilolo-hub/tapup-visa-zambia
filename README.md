@@ -1,73 +1,105 @@
-# Welcome to your Lovable project
+# TapUp Visa Zambia
 
-## Project info
+TapUp is an AI-assisted, founder-led software project exploring how people in Zambia could use local mobile-money services as a convenient way to access online payments through virtual cards.
 
-**URL**: https://lovable.dev/projects/2dcaffa6-34ed-4a2d-aa91-0615ccc0b7ee
+The project is being developed with a React web application and a Supabase backend. Its intended audience is people in Zambia who use MTN Mobile Money, Airtel Money, or Zamtel Kwacha and want a simpler route to online payments.
 
-## How can I edit this code?
+> **Project status: Experimental prototype / work in progress.** This repository is not a live banking or card-issuing service. Do not use it for real payments, real identity documents, or sensitive personal information.
 
-There are several ways of editing your application.
+## Project goals
 
-**Use Lovable**
+The project's current direction is to explore a user journey that would allow someone to:
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/2dcaffa6-34ed-4a2d-aa91-0615ccc0b7ee) and start prompting.
+1. Create an account and sign in.
+2. Submit identity information for a verification workflow.
+3. Select a supported mobile-money provider (MTN, Airtel, or Zamtel).
+4. Initiate and verify a payment through backend functions.
+5. View a virtual-card-style dashboard and related account information.
 
-Changes made via Lovable will be committed automatically to this repo.
+These are project goals and prototype workflows, not a claim that real Visa cards are currently issued or that mobile-money payments are live.
 
-**Use your preferred IDE**
+## Current implementation
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+The repository currently includes:
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+- A React and TypeScript single-page application built with Vite.
+- A responsive landing page, authentication screens, card-creation flow, and dashboard.
+- Supabase client integration for authentication, database access, storage, and Edge Function calls.
+- Supabase Edge Function folders for payment initiation and verification, card creation, card funding, card transactions, and card-status updates.
+- Capacitor Camera support for capturing an identity-document image on supported devices.
+- UI components for mobile-money provider selection and virtual-card presentation.
 
-Follow these steps:
+**Important implementation limitations:** The current card-creation page generates card-like number, CVV, and expiry values in application code and stores them in the database. These values are not evidence of a genuine Visa card or a connection to a licensed card issuer. Payment and card-provider integrations must be configured, reviewed, and tested independently before any real-money use. Some dashboard actions may be incomplete or demonstrative.
 
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
+## Technology stack
 
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
+- [React](https://react.dev/) 18
+- [TypeScript](https://www.typescriptlang.org/)
+- [Vite](https://vite.dev/)
+- [Tailwind CSS](https://tailwindcss.com/)
+- [shadcn/ui](https://ui.shadcn.com/) and Radix UI
+- [Supabase](https://supabase.com/) (authentication, database, storage, and Edge Functions)
+- [Capacitor](https://capacitorjs.com/) (native device capabilities)
 
-# Step 3: Install the necessary dependencies.
-npm i
+## Getting started
 
-# Step 4: Start the development server with auto-reloading and an instant preview.
+### Prerequisites
+
+- Node.js and npm, or Bun.
+- A Supabase project for features that require backend services.
+
+### Install dependencies
+
+```bash
+git clone https://github.com/nathanchilolo-hub/tapup-visa-zambia.git
+cd tapup-visa-zambia
+npm install
+```
+
+### Configure environment variables
+
+Create a local `.env` file using the variable names expected by the Supabase client configuration. Do not commit real credentials or secrets. Keep privileged Supabase service-role keys and payment-provider secrets on the server only; never expose them in browser-side variables.
+
+### Run locally
+
+```bash
 npm run dev
 ```
 
-**Edit a file directly in GitHub**
+Vite will print the local development URL in your terminal.
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+### Build and lint
 
-**Use GitHub Codespaces**
+```bash
+npm run build
+npm run lint
+```
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+## Security and privacy
 
-## What technologies are used for this project?
+This project handles workflows that could involve identity documents, account details, and payments. It is not ready for production use.
 
-This project is built with:
+Before any real-user testing or deployment:
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+- Remove any committed environment files and rotate any credentials that may have been exposed.
+- Ensure identity documents are stored privately and can only be accessed through properly authenticated, authorized access.
+- Review Supabase Row Level Security policies and database permissions.
+- Never generate or store payment-card credentials yourself as a substitute for a licensed issuer.
+- Integrate only with appropriately authorized payment and card-issuing providers.
+- Obtain appropriate legal, regulatory, security, and privacy reviews for the markets in which the service would operate.
 
-## How can I deploy this project?
+Do not upload real identity documents, payment details, or other sensitive personal information to this prototype.
 
-Simply open [Lovable](https://lovable.dev/projects/2dcaffa6-34ed-4a2d-aa91-0615ccc0b7ee) and click on Share -> Publish.
+## Project leadership and contributions
 
-## Can I connect a custom domain to my Lovable project?
+TapUp Visa Zambia is an independent project created and directed by **nathanchilolo-hub**. Development is AI-assisted, with the project direction, feature decisions, and repository ownership maintained by the project creator.
 
-Yes, you can!
+Contributions, suggestions, and technical feedback are welcome. Please open an issue to discuss a substantial change before submitting a pull request.
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
+## Disclaimer
 
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+TapUp Visa Zambia is an independent experimental software project. It is not a bank, financial institution, mobile-money operator, Visa representative, or licensed card issuer. References to MTN, Airtel, Zamtel, and Visa describe intended compatibility or the project's concept; they do not imply endorsement, partnership, or an active integration.
+
+---
+
+**Repository:** https://github.com/nathanchilolo-hub/tapup-visa-zambia
